@@ -22,6 +22,15 @@ About 20 seconds at 60 fps, in Arabic and English, in three versions:
 Colours, fonts and words come from the site (`web/src/styles/tokens.css`,
 `web/src/data`), gathered in `src/brand.ts`. Timing is in `src/timeline.json`.
 
+## Work reels
+
+`NewClearAr` / `NewClearEn` (1080 × 1920, 17.5 s, sound effects only): the
+NewClear79 identity in motion, for Instagram. The star's pieces lock together,
+its construction lines draw, the mark evolves, then the logo, the palette, the
+Arabic wordmark and the variations, ending on Rasf's credit. Scenes are in
+`src/newclear/`; the marks in `public/newclear79/` were cut out of the
+identity PDF (vector, so they stay sharp). Out: `out/newclear79-reel-<ar|en>.mp4`.
+
 ## How it's made
 
 - `scripts/record.mjs` films the site in headless Chrome, frame by frame on a

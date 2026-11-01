@@ -208,6 +208,51 @@ function impact() {
   return normalise(out, 0.9);
 }
 
+// ---- The NewClear79 reel's effects (no music under it) --------------------
+
+/** A pencil-thin tick, as a construction line is drawn; `k` shifts the pitch. */
+function tick(k) {
+  const out = buffer(0.06);
+  const f = 5200 + ((k * 613) % 2400);
+  mix(out, bandpass(noise(0.06), f, 4).map((v, i) => v * env(i / RATE, 0.0002, 0.0035)), 0, 1, -0.3 + 0.2 * (k % 4));
+  mix(out, make(0.06, (t) => Math.sin(TAU * f * 0.5 * t) * env(t, 0.0002, 0.004)), 0, 0.3);
+  return normalise(out, 0.6);
+}
+
+/** Pieces locking together: a hard crack over a short, deep thump. */
+function snap() {
+  const out = buffer(0.7);
+  mix(out, bandpass(noise(0.05), 2600, 1.4).map((v, i) => v * env(i / RATE, 0.0003, 0.012)), 0, 1);
+  mix(out, highpass(noise(0.02), 6000).map((v, i) => v * env(i / RATE, 0.0002, 0.004)), 0, 0.6);
+  let phase = 0;
+  mix(out, make(0.7, (t) => {
+    phase += (TAU * (55 + 140 * Math.exp(-t * 26))) / RATE;
+    return Math.tanh(2 * Math.sin(phase)) * env(t, 0.002, 0.16);
+  }), 0, 0.9);
+  return normalise(out, 0.9);
+}
+
+/** A short digital blip, for each logo variation; `k` picks the note. */
+function blip(k) {
+  const out = buffer(0.12);
+  const f = note([76, 79, 83, 86, 88, 91, 95, 98][k % 8]);
+  const square = make(0.12, (t) => Math.sign(Math.sin(TAU * f * t)) * env(t, 0.001, 0.025));
+  mix(out, lowpass(square, 6000), 0, 0.8, k % 2 ? 0.3 : -0.3);
+  return normalise(out, 0.45);
+}
+
+/** A tape-stop thud: a falling pitch, for a hard cut to black. */
+function drop() {
+  const out = buffer(0.9);
+  let phase = 0;
+  mix(out, make(0.9, (t) => {
+    phase += (TAU * (30 + 220 * Math.exp(-t * 7))) / RATE;
+    return Math.tanh(1.4 * Math.sin(phase)) * env(t, 0.003, 0.3);
+  }));
+  mix(out, lowpass(noise(0.9), (t) => 3000 * Math.exp(-t * 9) + 200).map((v, i) => v * env(i / RATE, 0.001, 0.08)), 0, 0.5);
+  return normalise(out, 0.9);
+}
+
 // ---- Music ----------------------------------------------------------------
 
 /*
@@ -292,3 +337,8 @@ await write('click', click());
 await write('swipe', swipe());
 await write('riser', riser());
 await write('impact', impact());
+for (let k = 0; k < 4; k++) await write(`tick-${k}`, tick(k));
+await write('snap', snap());
+for (let k = 0; k < 8; k++) await write(`blip-${k}`, blip(k));
+await write('drop', drop());
+await write('zip', whoosh(0.32, 900, 7000));

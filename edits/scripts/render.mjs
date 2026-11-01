@@ -15,8 +15,10 @@ const names = { Phone: 'phone', Iphone: 'iphone', Mac: 'mac', MacReel: 'mac-reel
 const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts') });
 for (const id of ids) {
   const composition = await selectComposition({ serveUrl, id });
-  const [, device, locale] = id.match(/^(Phone|Iphone|MacReel|Mac)(Ar|En)$/);
-  const outputLocation = path.resolve('out', `promo-${names[device]}-${locale.toLowerCase()}.mp4`);
+  const reel = id.match(/^NewClear(Ar|En)$/);
+  const [, device, locale] = reel ? ['', 'reel', reel[1]] : id.match(/^(Phone|Iphone|MacReel|Mac)(Ar|En)$/);
+  const name = reel ? 'newclear79-reel' : `promo-${names[device]}`;
+  const outputLocation = path.resolve('out', `${name}-${locale.toLowerCase()}.mp4`);
   let last = -1;
   await renderMedia({
     serveUrl,
