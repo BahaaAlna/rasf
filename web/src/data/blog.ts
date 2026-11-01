@@ -27,6 +27,17 @@ export interface BlogContent {
    * the row of page links.
    */
   pages: { label: string; page: string; previous: string; next: string };
+  /**
+   * The categories: a row of links over the list (`label` names the row,
+   * `all` is the whole blog), and each category's own page,
+   * /blog/category/{category}, with its name as the heading and its intro.
+   */
+  categories: {
+    label: string;
+    all: string;
+    software: { name: string; intro: string };
+    design: { name: string; intro: string };
+  };
 }
 
 export const blog: Record<Locale, BlogContent> = {
@@ -39,6 +50,18 @@ export const blog: Record<Locale, BlogContent> = {
     related: 'اقرأ أيضاً',
     next: { label: 'عندك فكرة؟', cta: 'ابدأ مشروعك' },
     pages: { label: 'صفحات المقالات', page: 'صفحة {n}', previous: 'السابق', next: 'التالي' },
+    categories: {
+      label: 'التصنيفات',
+      all: 'الكل',
+      software: {
+        name: 'برمجة',
+        intro: 'بناء المواقع وتطبيقات الويب والمتاجر الإلكترونية: التكلفة والمراحل والأدوات، وما يحتاج صاحب العمل أن يعرفه قبل أن يبدأ وبعد الإطلاق.',
+      },
+      design: {
+        name: 'تصميم',
+        intro: 'الهوية البصرية والشعارات والخطوط والألوان، وتصميم الواجهات التي يفهمها الناس ويسهل عليهم استخدامها.',
+      },
+    },
   },
   en: {
     heading: 'Blog.',
@@ -49,5 +72,17 @@ export const blog: Record<Locale, BlogContent> = {
     related: 'Keep reading',
     next: { label: 'Have an idea?', cta: 'Start a project' },
     pages: { label: 'Pages of posts', page: 'Page {n}', previous: 'Previous', next: 'Next' },
+    categories: {
+      label: 'Categories',
+      all: 'All',
+      software: {
+        name: 'Software',
+        intro: 'Building websites, web apps and online stores: what they cost, how they get made, the tools, and what a business owner should know before starting and after launch.',
+      },
+      design: {
+        name: 'Design',
+        intro: 'Visual identity, logos, type and colour, and designing interfaces people understand and find easy to use.',
+      },
+    },
   },
 };

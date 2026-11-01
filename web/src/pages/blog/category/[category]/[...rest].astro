@@ -1,0 +1,10 @@
+---
+import BlogIndex from '../../../../components/blog/BlogIndex.astro';
+import { categoryPaths } from '../../../../lib/blog';
+
+export const getStaticPaths = () => categoryPaths('ar');
+
+const { category, page } = Astro.props;
+---
+
+<BlogIndex locale="ar" category={category} page={page} />

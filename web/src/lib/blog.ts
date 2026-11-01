@@ -10,6 +10,11 @@ import { getBlogCopy } from './content';
 
 export type Post = CollectionEntry<'blog'>;
 
+/** The blog's categories, each with a page of its own: /blog/category/{category}. */
+export const CATEGORIES = ['software', 'design'] as const;
+
+export type Category = (typeof CATEGORIES)[number];
+
 export function getBlog(locale: Locale) {
   return getBlogCopy(locale);
 }
@@ -21,11 +26,14 @@ export const slugOf = (post: Post) => post.id.split('/').slice(1).join('/');
 
 export const localeOf = (post: Post) => post.id.split('/')[0] as Locale;
 
-/** Newest first. Drafts only while developing. */
-export async function getPosts(locale: Locale): Promise<Post[]> {
+/** Newest first, of one category or all. Drafts only while developing. */
+export async function getPosts(locale: Locale, category?: Category): Promise<Post[]> {
   const posts = await getCollection(
     'blog',
-    (post) => localeOf(post) === locale && (import.meta.env.DEV || !post.data.draft),
+    (post) =>
+      localeOf(post) === locale &&
+      (import.meta.env.DEV || !post.data.draft) &&
+      (!category || post.data.category === category),
   );
   // Same-day posts in a fixed order, so each stays on the same page of the list.
   return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || a.id.localeCompare(b.id));
@@ -37,8 +45,38 @@ export const PER_PAGE = 8;
 /** How many pages the list has in this language; always at least one. */
 export const pageCount = (posts: number) => Math.max(1, Math.ceil(posts / PER_PAGE));
 
-/** Locale-independent path of a page of the list: the first is the blog itself. */
-export const listPath = (page: number) => (page <= 1 ? '/blog' : `/blog/page/${page}`);
+/** Locale-independent path of a category's first page. */
+export const categoryPath = (category: Category) => `/blog/category/${category}`;
+
+/**
+ * Locale-independent path of a page of the list, the whole blog's or one
+ * category's: the first is the blog (or the category) itself.
+ */
+export function listPath(page: number, category?: Category) {
+  const base = category ? categoryPath(category) : '/blog';
+  return page <= 1 ? base : `${base}/page/${page}`;
+}
+
+/** The categories with posts in this language, in CATEGORIES order. */
+export async function usedCategories(locale: Locale): Promise<Category[]> {
+  const posts = await getPosts(locale);
+  return CATEGORIES.filter((category) => posts.some((post) => post.data.category === category));
+}
+
+/**
+ * getStaticPaths for every category's pages in a language: `rest` is
+ * empty on the first page and `page/2` and on after it.
+ */
+export async function categoryPaths(locale: Locale) {
+  const paths = [];
+  for (const category of await usedCategories(locale)) {
+    const pages = pageCount((await getPosts(locale, category)).length);
+    for (let page = 1; page <= pages; page++) {
+      paths.push({ params: { category, rest: page > 1 ? `page/${page}` : undefined }, props: { category, page } });
+    }
+  }
+  return paths;
+}
 
 /** The list's pages after the first, for getStaticPaths. */
 export async function listPaths(locale: Locale) {

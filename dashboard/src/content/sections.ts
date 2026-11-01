@@ -266,7 +266,7 @@ export const SECTIONS: Section[] = [
   {
     id: 'blog',
     title: 'Blog page',
-    description: 'The words around the posts: the list page’s heading and the labels on each post.',
+    description: 'The words around the posts: the list page’s heading, the labels on each post, and the categories.',
     words: [
       text('heading', 'Heading', { hint: 'A full stop at the end turns blue.' }),
       text('intro', 'Intro', { long: true }),
@@ -289,6 +289,27 @@ export const SECTIONS: Section[] = [
           text('page', 'One page', { hint: '{n} becomes its number.' }),
           text('previous', 'Previous'),
           text('next', 'Next'),
+        ],
+      },
+      {
+        kind: 'group',
+        key: 'categories',
+        label: 'Categories (each post picks one in its editor)',
+        fields: [
+          text('label', 'Name of the row of categories', { hint: 'Read out by screen readers.' }),
+          text('all', 'Link to every post'),
+          {
+            kind: 'group',
+            key: 'software',
+            label: 'Software',
+            fields: [text('name', 'Name'), text('intro', 'Intro on its page', { long: true })],
+          },
+          {
+            kind: 'group',
+            key: 'design',
+            label: 'Design',
+            fields: [text('name', 'Name'), text('intro', 'Intro on its page', { long: true })],
+          },
         ],
       },
     ],

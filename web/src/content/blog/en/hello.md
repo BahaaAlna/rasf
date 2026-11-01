@@ -3,6 +3,7 @@
 title: Hello, we're Rasf
 description: Why we started Rasf, and what we'll write about here.
 date: 2026-10-28
+category: software
 ---
 
 Rasf is a software and design studio from Syria. We build websites, web apps and online stores end to end, from the first idea to launch, and design the brands they carry.

@@ -9,7 +9,7 @@
 
 import { SECTIONS } from './sections';
 import { getSection, saveSection } from '../lib/content';
-import { postExists, savePost, type PostVersion } from '../lib/posts';
+import { postExists, savePost, type Category, type PostVersion } from '../lib/posts';
 
 /** The website's Markdown posts, as text: web/src/content/blog/{ar,en}/*.md */
 const files = import.meta.glob('../../../web/src/content/blog/*/*.md', {
@@ -21,11 +21,12 @@ const files = import.meta.glob('../../../web/src/content/blog/*/*.md', {
 interface FilePost {
   date: Date;
   draft: boolean;
+  category: Category;
   ar: PostVersion | null;
   en: PostVersion | null;
 }
 
-/** A Markdown post's front matter (title, description, date, draft) and body. */
+/** A Markdown post's front matter (title, description, date, draft, category) and body. */
 function parse(source: string) {
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   const meta: Record<string, string> = {};
@@ -43,7 +44,13 @@ function filePosts(): Map<string, FilePost> {
     const [, lang, slug] = path.match(/\/(ar|en)\/([^/]+)\.md$/) ?? [];
     if (!lang || !slug) continue;
     const { meta, body } = parse(source);
-    const post = posts.get(slug) ?? { date: new Date(meta.date || Date.now()), draft: false, ar: null, en: null };
+    const post = posts.get(slug) ?? {
+      date: new Date(meta.date || Date.now()),
+      draft: false,
+      category: meta.category === 'design' ? 'design' : 'software',
+      ar: null,
+      en: null,
+    };
     post[lang as 'ar' | 'en'] = { title: meta.title ?? slug, description: meta.description ?? '', body };
     if (meta.draft === 'true') post.draft = true;
     posts.set(slug, post);

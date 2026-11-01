@@ -8,49 +8,80 @@
   /blog/page/2 and on, each its own page for search engines, with a row
   of page links under the list. With eight posts or fewer there's one
   page and no row at all.
+
+  The same page lists one category, at /blog/category/{category} (and
+  its own /page/2 and on), with the category's name as the heading and
+  its own intro. A row of links over the list moves between the whole
+  blog and each category that has posts in this language.
 */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteHeader from '../layout/Header/SiteHeader.astro';
 import PageFoot from './PageFoot.astro';
 import { getSite, getUI } from '../../lib/content';
-import { getBlog, getPosts, postHref, formatDate, PER_PAGE, pageCount, listPath } from '../../lib/blog';
+import {
+  getBlog,
+  getPosts,
+  postHref,
+  formatDate,
+  PER_PAGE,
+  pageCount,
+  listPath,
+  usedCategories,
+  type Category,
+} from '../../lib/blog';
 import { localizePath, otherLocale, type Locale } from '../../lib/i18n';
 
 interface Props {
   locale: Locale;
   /** Which page of the list, from 1. */
   page?: number;
+  /** Only this category's posts; the whole blog without one. */
+  category?: Category;
 }
 
-const { locale, page = 1 } = Astro.props;
+const { locale, page = 1, category } = Astro.props;
 const ui = getUI(locale);
 const copy = getBlog(locale);
 const home = { name: getSite(locale).name, path: '/' };
-const all = await getPosts(locale);
+const all = await getPosts(locale, category);
 const pages = pageCount(all.length);
 const posts = all.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+const categories = await usedCategories(locale);
+const named = category && copy.categories[category];
 
 const number = (n: number) => n.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en');
 const pageName = (n: number) => copy.pages.page.replace('{n}', number(n));
-const path = listPath(page);
+const path = listPath(page, category);
+const listName = named ? `${named.name} · ${ui.nav.blog}` : ui.nav.blog;
+const intro = named ? named.intro : copy.intro;
 
-// The other language may have fewer pages; past its last, switch to its first.
+// The other language may have fewer pages, or none in this category;
+// past its last, switch to its first, and to its blog with none.
 const other = otherLocale(locale);
-const otherPages = pageCount((await getPosts(other)).length);
-const switchHref = localizePath(page <= otherPages ? path : '/blog', other);
+const otherPages = pageCount((await getPosts(other, category)).length);
+const otherHas = !category || (await usedCategories(other)).includes(category);
+const translated = otherHas && page <= otherPages;
+const switchHref = localizePath(translated ? path : otherHas ? listPath(1, category) : '/blog', other);
+
+// From the home page down: the blog's later pages and a category sit
+// under the blog, and a category's later pages under the category too.
+const blogCrumb = { name: ui.nav.blog, path: '/blog' };
+const trail = [home];
+if (category || page > 1) trail.push(blogCrumb);
+if (named && page > 1) trail.push({ name: named.name, path: listPath(1, category) });
 
 // The closing full stop takes the accent, as it does across the site.
-const heading = copy.heading.trim();
+const heading = named ? `${named.name}.` : copy.heading.trim();
 const stop = heading.endsWith('.');
 const headingText = stop ? heading.slice(0, -1) : heading;
 ---
 
 <BaseLayout
   path={path}
-  title={page > 1 ? `${ui.nav.blog} · ${pageName(page)}` : ui.nav.blog}
-  description={copy.intro}
-  translated={page <= otherPages}
-  trail={page > 1 ? [home, { name: ui.nav.blog, path: '/blog' }] : [home]}
+  title={page > 1 ? `${listName} · ${pageName(page)}` : listName}
+  description={intro}
+  translated={translated}
+  trail={trail}
 >
   <SiteHeader slot="header" locale={locale} switchHref={switchHref} />
 
@@ -58,7 +89,28 @@ const headingText = stop ? heading.slice(0, -1) : heading;
     <h1 id="blog-title" class="blog__heading" data-reveal>
       {headingText}{stop && <span class="blog__dot">.</span>}
     </h1>
-    <p class="blog__intro" data-reveal style="--reveal-delay: 0.06s">{copy.intro}</p>
+    <p class="blog__intro" data-reveal style="--reveal-delay: 0.06s">{intro}</p>
+
+    {
+      categories.length > 0 && (
+        <nav class="topics" aria-label={copy.categories.label} data-reveal style="--reveal-delay: 0.1s">
+          <ul class="topics__list">
+            {[undefined, ...categories].map((each) => (
+              <li>
+                <a
+                  class="topics__link u-mono"
+                  href={localizePath(listPath(1, each), locale)}
+                  aria-current={each === category && page === 1 ? 'page' : undefined}
+                  data-on={each === category ? '' : undefined}
+                >
+                  {each ? copy.categories[each].name : copy.categories.all}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
 
     {
       posts.length === 0 ? (
@@ -87,7 +139,7 @@ const headingText = stop ? heading.slice(0, -1) : heading;
       pages > 1 && (
         <nav class="pager" aria-label={copy.pages.label}>
           {page > 1 ? (
-            <a class="pager__step u-mono" href={localizePath(listPath(page - 1), locale)} rel="prev">
+            <a class="pager__step u-mono" href={localizePath(listPath(page - 1, category), locale)} rel="prev">
               <svg class="u-flip" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M20 12H5M11 6l-6 6 6 6" />
               </svg>
@@ -107,7 +159,7 @@ const headingText = stop ? heading.slice(0, -1) : heading;
               <li>
                 <a
                   class="pager__page u-mono"
-                  href={localizePath(listPath(n), locale)}
+                  href={localizePath(listPath(n, category), locale)}
                   aria-label={pageName(n)}
                   aria-current={n === page ? 'page' : undefined}
                 >
@@ -118,7 +170,7 @@ const headingText = stop ? heading.slice(0, -1) : heading;
           </ol>
 
           {page < pages ? (
-            <a class="pager__step u-mono" href={localizePath(listPath(page + 1), locale)} rel="next">
+            <a class="pager__step u-mono" href={localizePath(listPath(page + 1, category), locale)} rel="next">
               {copy.pages.next}
               <svg class="u-flip" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 12h15M13 6l6 6-6 6" />
@@ -171,6 +223,43 @@ const headingText = stop ? heading.slice(0, -1) : heading;
   :global([dir='rtl']) .blog__intro {
     font-size: calc(var(--step-1) * var(--ar-scale));
     line-height: calc(1.45 * var(--ar-leading));
+  }
+
+  /* ---- The categories: pills, the open one filled in ink ----------- */
+
+  .topics {
+    margin-block-start: var(--space-xl);
+  }
+
+  .topics__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+
+  .topics__link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding: var(--space-xs) var(--space-md);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-pill);
+    transition:
+      color var(--dur-base) var(--ease-out-power4),
+      background var(--dur-base) var(--ease-out-power4),
+      border-color var(--dur-base) var(--ease-out-power4);
+  }
+
+  .topics__link:hover,
+  .topics__link:focus-visible {
+    border-color: var(--ink);
+  }
+
+  .topics__link[data-on] {
+    color: var(--paper);
+    background: var(--ink);
+    border-color: var(--ink);
   }
 
   .blog__empty {

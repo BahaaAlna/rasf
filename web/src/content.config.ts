@@ -57,6 +57,7 @@ const blog = defineCollection({
               description: version.description,
               date: post.date,
               updated: post.updated ?? undefined,
+              category: post.category ?? undefined,
               draft: false,
             },
           });
@@ -69,6 +70,7 @@ const blog = defineCollection({
               ...version,
               date: post.date.toISOString(),
               updated: post.updated?.toISOString(),
+              category: post.category,
             }),
           });
         }
@@ -85,6 +87,8 @@ const blog = defineCollection({
      * every save; a file may set it by hand.
      */
     updated: z.coerce.date().optional(),
+    /** Which category page lists it (lib/blog.ts CATEGORIES). Optional: older posts may have none. */
+    category: z.enum(['software', 'design']).optional(),
     /** Drafts build in `astro dev` only, never on the live site. */
     draft: z.boolean().default(false),
   }),

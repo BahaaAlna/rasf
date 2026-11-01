@@ -63,9 +63,11 @@ service cloud.firestore {
     }
 
     function isPost(post) {
-      return post.keys().hasOnly(['date', 'draft', 'ar', 'en', 'updatedAt'])
+      return post.keys().hasOnly(['date', 'draft', 'category', 'ar', 'en', 'updatedAt'])
         && post.date is timestamp
         && post.draft is bool
+        // Optional: posts saved before there were categories have none.
+        && (!('category' in post) || post.category in ['software', 'design'])
         && (post.ar == null || isVersion(post.ar))
         && (post.en == null || isVersion(post.en))
         && (post.ar != null || post.en != null);

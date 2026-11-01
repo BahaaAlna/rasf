@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import ChoiceField from '../../components/ChoiceField';
 import DateField from '../../components/DateField';
 import {
+  CATEGORIES,
   deletePost,
   getPost,
   LANG_NAMES,
@@ -9,13 +11,14 @@ import {
   postExists,
   savePost,
   SLUG_PATTERN,
+  type Category,
   type Lang,
   type PostVersion,
 } from '../../lib/posts';
 
 /*
-  Writing or editing one post. The address and date sit at the top,
-  then a tab per language; a language is on the site only if it's
+  Writing or editing one post. The address, date and category sit at
+  the top, then a tab per language; a language is on the site only if it's
   switched on here. The address can't change once a post is saved,
   since the post is stored under it and links to it would break.
 */
@@ -33,6 +36,7 @@ interface Draft {
   slug: string;
   date: string;
   draft: boolean;
+  category: Category;
   /** Which languages are switched on. */
   on: Record<Lang, boolean>;
   versions: Record<Lang, PostVersion>;
@@ -42,6 +46,7 @@ const newDraft = (): Draft => ({
   slug: '',
   date: toDateInput(new Date()),
   draft: true,
+  category: 'software',
   on: { ar: true, en: true },
   versions: { ar: blankVersion(), en: blankVersion() },
 });
@@ -72,6 +77,7 @@ export default function PostEditor() {
           slug: found.slug,
           date: toDateInput(found.date),
           draft: found.draft,
+          category: found.category,
           on: { ar: Boolean(found.ar), en: Boolean(found.en) },
           versions: { ar: found.ar ?? blankVersion(), en: found.en ?? blankVersion() },
         });
@@ -152,6 +158,7 @@ export default function PostEditor() {
         slug: post!.slug,
         date: fromDateInput(post!.date),
         draft: post!.draft,
+        category: post!.category,
         ar: version('ar'),
         en: version('en'),
       });
@@ -227,6 +234,12 @@ export default function PostEditor() {
           </span>
         </label>
         <DateField label="Date" value={post.date} onChange={(date) => change({ date })} />
+        <ChoiceField
+          label="Category"
+          value={post.category}
+          options={CATEGORIES}
+          onChange={(category) => change({ category: category as Category })}
+        />
         <label className="toggle">
           <input type="checkbox" checked={post.draft} onChange={(e) => change({ draft: e.target.checked })} />
           <span>Draft — keep it off the live site</span>

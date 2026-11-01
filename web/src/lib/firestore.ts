@@ -79,6 +79,8 @@ export interface RemotePost {
   date: Date;
   /** When it was last saved in the dashboard. */
   updated: Date | null;
+  /** Which category page lists it; none on posts saved before there were categories. */
+  category: string | null;
   ar: RemotePostVersion | null;
   en: RemotePostVersion | null;
 }
@@ -108,6 +110,7 @@ export async function loadPosts(): Promise<RemotePost[] | null> {
           slug: idOf(row.document!),
           date: data.date instanceof Date ? data.date : new Date(),
           updated: data.updatedAt instanceof Date ? data.updatedAt : null,
+          category: typeof data.category === 'string' ? data.category : null,
           ar: (data.ar as RemotePostVersion | null) ?? null,
           en: (data.en as RemotePostVersion | null) ?? null,
         };

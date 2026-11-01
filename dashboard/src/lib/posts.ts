@@ -4,7 +4,9 @@
 
   A post carries each language it is written in, Arabic and English, as
   its own title, description and Markdown body. Either can be missing,
-  as on the website, where a post may exist in one language only.
+  as on the website, where a post may exist in one language only. Its
+  category, the same in both, puts it on one of the blog's category
+  pages (/blog/category/{category}).
 */
 
 import {
@@ -27,6 +29,16 @@ export const LANGS: Lang[] = ['ar', 'en'];
 
 export const LANG_NAMES: Record<Lang, string> = { ar: 'العربية', en: 'English' };
 
+/** The blog's categories, as the studio's two kinds of work are. */
+export type Category = 'software' | 'design';
+
+export const CATEGORIES: { value: Category; label: string }[] = [
+  { value: 'software', label: 'Software' },
+  { value: 'design', label: 'Design' },
+];
+
+const isCategory = (value: unknown): value is Category => CATEGORIES.some((c) => c.value === value);
+
 export interface PostVersion {
   title: string;
   description: string;
@@ -39,6 +51,7 @@ export interface Post {
   date: Date;
   /** Drafts never appear on the live site. */
   draft: boolean;
+  category: Category;
   ar: PostVersion | null;
   en: PostVersion | null;
   updatedAt: Date | null;
@@ -56,6 +69,8 @@ function fromDoc(slug: string, data: Record<string, unknown>): Post {
     slug,
     date,
     draft: Boolean(data.draft),
+    // Posts saved before there were categories are mostly about building.
+    category: isCategory(data.category) ? data.category : 'software',
     ar: (data.ar as PostVersion | null) ?? null,
     en: (data.en as PostVersion | null) ?? null,
     updatedAt,
@@ -81,6 +96,7 @@ export async function savePost(post: Omit<Post, 'updatedAt'>): Promise<void> {
   await setDoc(doc(posts, post.slug), {
     date: Timestamp.fromDate(post.date),
     draft: post.draft,
+    category: post.category,
     ar: post.ar,
     en: post.en,
     updatedAt: serverTimestamp(),

@@ -1,7 +1,9 @@
 import { Link, useSearchParams } from 'react-router';
 import { usePosts } from './usePosts';
-import { LANGS, titleOf } from '../../lib/posts';
+import { CATEGORIES, LANGS, titleOf } from '../../lib/posts';
 import Pager from '../../layout/Pager';
+
+const categoryName = (value: string) => CATEGORIES.find((c) => c.value === value)?.label ?? value;
 
 const formatDate = (date: Date) =>
   date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -18,7 +20,7 @@ const SHOWS: { value: Show; label: string }[] = [
 
 /**
  * Every post, newest first, numbered, eight to a page as on the site,
- * with which languages it's written in; or only the live ones, or only
+ * with its category and which languages it's written in; or only the live ones, or only
  * the drafts. Both the page and the choice are in the address
  * (?show=drafts&page=2), so a refresh or the back button lands on the
  * same list.
@@ -107,6 +109,7 @@ export default function PostsList() {
                 <th className="mono table__num">No.</th>
                 <th className="mono">Title</th>
                 <th className="mono">Address</th>
+                <th className="mono">Category</th>
                 <th className="mono">Languages</th>
                 <th className="mono">Date</th>
                 <th className="mono">Status</th>
@@ -122,6 +125,7 @@ export default function PostsList() {
                     </Link>
                   </td>
                   <td className="mono">/blog/{post.slug}</td>
+                  <td className="mono">{categoryName(post.category)}</td>
                   <td className="mono">
                     {LANGS.filter((l) => post[l])
                       .map((l) => l.toUpperCase())
