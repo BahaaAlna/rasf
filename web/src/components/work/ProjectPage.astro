@@ -58,7 +58,7 @@ const gallery = project.gallery?.filter(Boolean) ?? [];
 
 <BaseLayout
   path={path}
-  title={project.name}
+  title={project.kind ? `${project.name} — ${project.kind}` : project.name}
   description={project.summary}
   translated={translated}
   ogType="article"
@@ -105,6 +105,22 @@ const gallery = project.gallery?.filter(Boolean) ?? [];
             <dt class="u-mono">{words.kind}</dt>
             <dd>{project.kind}</dd>
           </div>
+          {
+            project.partner && (
+              <div class="facts__row">
+                <dt class="u-mono">{words.partner}</dt>
+                <dd>
+                  {project.partnerLink ? (
+                    <a class="facts__partner" href={project.partnerLink} target="_blank" rel="noopener">
+                      {project.partner}
+                    </a>
+                  ) : (
+                    project.partner
+                  )}
+                </dd>
+              </div>
+            )
+          }
           {
             project.year && (
               <div class="facts__row">
@@ -351,6 +367,20 @@ const gallery = project.gallery?.filter(Boolean) ?? [];
   :global([dir='rtl']) .facts__row dd {
     font-size: calc(var(--step-1) * var(--ar-scale));
     line-height: var(--ar-leading);
+  }
+
+  /* The partner's name, underlined like a link in the text. */
+  .facts__partner {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.25em;
+    transition: color var(--dur-base) var(--ease-out-power3);
+  }
+
+  .facts__partner:hover,
+  .facts__partner:focus-visible {
+    color: var(--accent);
   }
 
   .facts__scope li + li {

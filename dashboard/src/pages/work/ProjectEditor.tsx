@@ -25,6 +25,14 @@ const DETAILS: Field[] = [
     ],
   },
   { kind: 'text', key: 'link', label: 'Live link', ltr: true, hint: 'The finished site, if it can be visited. Empty for none.' },
+  {
+    kind: 'text',
+    key: 'partner',
+    label: 'Delivered through',
+    ltr: true,
+    hint: 'The partner the work came through, e.g. NEXA-Group. Shown on its page. Empty for none.',
+  },
+  { kind: 'text', key: 'partnerLink', label: 'Partner’s site', ltr: true, hint: 'Their name links here. Empty for no link.' },
   { kind: 'text', key: 'year', label: 'Year' },
   {
     kind: 'switch',

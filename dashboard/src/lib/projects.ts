@@ -37,6 +37,9 @@ export interface Project {
   category: Category;
   /** The finished thing, if it can be visited. */
   link: string;
+  /** Who the work came to us through, if anyone, and their site. */
+  partner: string;
+  partnerLink: string;
   year: string;
   /** Shown beside it in lists. A path under the site's public folder, about 4:3. */
   image: string;
@@ -64,6 +67,8 @@ export const blankProject = (): Project => ({
   slug: '',
   category: 'software',
   link: '',
+  partner: '',
+  partnerLink: '',
   year: '',
   image: '',
   gallery: [],
@@ -83,6 +88,8 @@ function fromSite(): Project[] {
       slug: ar.slug,
       category: ar.category,
       link: ar.link,
+      partner: ar.partner ?? '',
+      partnerLink: ar.partnerLink ?? '',
       year: ar.year,
       image: ar.image,
       gallery: [...ar.gallery],
@@ -110,6 +117,8 @@ export async function getProjects(): Promise<StoredProjects> {
     // simply false, and the pictures sit in two columns.
     projects: ((data.items as Project[]) ?? []).map((p) => ({
       ...p,
+      partner: p.partner ?? '',
+      partnerLink: p.partnerLink ?? '',
       featured: p.featured === true,
       galleryView: p.galleryView === 'laptop' ? 'laptop' : 'grid',
     })),
@@ -131,6 +140,8 @@ function tidy(project: Project): Project {
     ...project,
     slug: project.slug.trim(),
     link: project.link.trim(),
+    partner: project.partner.trim(),
+    partnerLink: project.partnerLink.trim(),
     year: project.year.trim(),
     image: project.image.trim(),
     gallery: project.gallery.map((s) => s.trim()).filter(Boolean),

@@ -168,6 +168,7 @@ export const SECTIONS: Section[] = [
           text('year', 'Label: year'),
           text('scope', 'Label: what we did'),
           text('visit', 'Button to the live site'),
+          text('partner', 'Label: delivered through', { hint: 'Before the partner’s name, on projects that came through one.' }),
           text('next', 'Link to the next project'),
           text('slidePrev', 'MacBook: previous picture', { hint: 'Read aloud for the arrow; not shown.' }),
           text('slideNext', 'MacBook: next picture', { hint: 'Read aloud for the arrow; not shown.' }),

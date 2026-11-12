@@ -125,6 +125,8 @@ function savedProjects(locale: Locale): WorkProject[] | null {
         slug: String(item.slug ?? ''),
         category: item.category === 'design' ? 'design' : 'software',
         link: String(item.link ?? ''),
+        partner: String(item.partner ?? ''),
+        partnerLink: String(item.partnerLink ?? ''),
         year: String(item.year ?? ''),
         // Without a picture of its own (a protected project, say), the studio's.
         image: String(item.image || '/work/placeholder.svg'),
