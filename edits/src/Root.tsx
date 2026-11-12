@@ -1,7 +1,10 @@
-import { Composition } from 'remotion';
+import { Composition, Still } from 'remotion';
 import { Promo } from './Promo';
 import { FPS, total } from './timeline';
 import { NewClearReel, reelLength } from './newclear/Reel';
+import { CarouselSlide } from './carousel/Carousel';
+import { REEL, SLIDE } from './carousel/road';
+import { AbuSamiReel, reelLength as abuSamiLength } from './abusami/Reel';
 
 // Upright, for Reels, Stories and TikTok; wide for YouTube, LinkedIn and the site.
 const upright = { width: 1080, height: 1920, fps: FPS, durationInFrames: total };
@@ -20,5 +23,10 @@ export const Root = () => (
     {/* Work reels: one project's identity in motion. */}
     <Composition id="NewClearAr" component={NewClearReel} {...upright} durationInFrames={reelLength} defaultProps={{ locale: 'ar' as const }} />
     <Composition id="NewClearEn" component={NewClearReel} {...upright} durationInFrames={reelLength} defaultProps={{ locale: 'en' as const }} />
+    {/* Abu Sami and the paper menu: a story reel for cafés and restaurants. */}
+    <Composition id="AbuSamiAr" component={AbuSamiReel} {...upright} durationInFrames={abuSamiLength} />
+    {/* Instagram carousels, one still per slide of a deck in carousel/decks.ts (npm run carousel). */}
+    <Still id="CarouselReel" component={CarouselSlide} {...REEL} defaultProps={{ deck: 'about', slide: 1 }} />
+    <Still id="CarouselPost" component={CarouselSlide} {...SLIDE} defaultProps={{ deck: 'about', slide: 1 }} />
   </>
 );

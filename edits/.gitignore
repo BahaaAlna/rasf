@@ -5,3 +5,6 @@ out/
 # (npm run sounds). The recordings' .json files stay: the code reads them.
 public/rec/*.mp4
 public/sfx/
+# Phone screenshots of client sites (npm run shots)
+public/shots/
+public/work/

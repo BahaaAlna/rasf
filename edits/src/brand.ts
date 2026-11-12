@@ -74,7 +74,8 @@ const fonts = [
   new FontFace('Lateef', `url(${staticFile('fonts/lateef-600.woff2')})`, { weight: '600' }),
 ];
 const waiting = delayRender('Loading fonts');
-Promise.all(fonts.map((f) => f.load())).then((loaded) => {
+/** Settles once the fonts are in the document, for anything that measures text. */
+export const fontsIn = Promise.all(fonts.map((f) => f.load())).then((loaded) => {
   loaded.forEach((f) => document.fonts.add(f));
   continueRender(waiting);
 });

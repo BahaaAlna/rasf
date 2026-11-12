@@ -49,7 +49,7 @@ const Status = ({ k }: { k: number }) => (
   </div>
 );
 
-const SafariBar = ({ k }: { k: number }) => (
+const SafariBar = ({ k, site = contact.site }: { k: number; site?: string }) => (
   <div
     style={{
       position: 'relative',
@@ -85,7 +85,7 @@ const SafariBar = ({ k }: { k: number }) => (
           <rect x={0.5} y={5} width={9} height={6.5} rx={1.5} fill={color.inkMuted} />
           <path d="M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5" fill="none" stroke={color.inkMuted} strokeWidth={1.3} />
         </svg>
-        {contact.site}
+        {site}
       </span>
       <svg width={16 * k} height={16 * k} viewBox="0 0 16 16" fill="none" stroke={color.ink} strokeWidth={1.6}>
         <path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" strokeLinecap="round" strokeLinejoin="round" />
@@ -115,7 +115,8 @@ const buttons = [
   ['right', 262, 98],
 ] as const;
 
-export const IPhone = ({ k, children }: { k: number; children: ReactNode }) => {
+/** `site` is the address in Safari's bar: ours unless the page is a client's. */
+export const IPhone = ({ k, children, site }: { k: number; children: ReactNode; site?: string }) => {
   const { bezel, rim, radius } = IPHONE;
   return (
     <div style={{ position: 'relative', ...iphoneOuter(k) }}>
@@ -165,7 +166,7 @@ export const IPhone = ({ k, children }: { k: number; children: ReactNode }) => {
         >
           <Status k={k} />
           <div style={{ position: 'relative', width: IPHONE.width * k, height: page * k, overflow: 'hidden' }}>{children}</div>
-          <SafariBar k={k} />
+          <SafariBar k={k} site={site} />
           {/* Dynamic Island */}
           <div
             style={{

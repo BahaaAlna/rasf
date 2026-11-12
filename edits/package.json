@@ -6,7 +6,9 @@
     "studio": "remotion studio",
     "record": "node scripts/record.mjs",
     "sounds": "node scripts/sounds.mjs",
-    "render": "node scripts/render.mjs"
+    "render": "node scripts/render.mjs",
+    "carousel": "node scripts/carousel.mjs",
+    "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
     "@remotion/bundler": "4.0.539",

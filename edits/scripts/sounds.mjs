@@ -342,3 +342,65 @@ await write('snap', snap());
 for (let k = 0; k < 8; k++) await write(`blip-${k}`, blip(k));
 await write('drop', drop());
 await write('zip', whoosh(0.32, 900, 7000));
+
+// ---- The Abu Sami reel's effects --------------------------------------------
+
+/** A pen scratching on paper: bursts of bright noise, stroke by stroke. */
+function scribble(seconds = 1.5) {
+  const out = buffer(seconds);
+  const n = bandpass(noise(seconds), (t) => 3200 + 1400 * Math.sin(TAU * 5.3 * t), 1.6);
+  mix(out, n.map((v, i) => {
+    const t = i / RATE;
+    const stroke = Math.max(0, Math.sin(TAU * 4.6 * t)) ** 0.6;
+    return v * stroke * Math.min(1, t / 0.05) * Math.min(1, (seconds - t) / 0.2);
+  }), 0, 1, -0.2);
+  return normalise(out, 0.55);
+}
+
+/** Coffee over the counter: a wet slap, then a few bubbles. */
+function splash() {
+  const out = buffer(1.1);
+  mix(out, lowpass(noise(1.1), (t) => 2600 * Math.exp(-t * 6) + 300).map((v, i) => v * env(i / RATE, 0.004, 0.16)), 0, 1);
+  for (let k = 0; k < 6; k++) {
+    const f0 = 500 + ((k * 211) % 500);
+    let phase = 0;
+    mix(out, make(0.09, (t) => {
+      phase += (TAU * (f0 + 1800 * t * 10)) / RATE;
+      return Math.sin(phase) * env(t, 0.002, 0.025);
+    }), 0.12 + k * 0.08, 0.35, k % 2 ? 0.4 : -0.4);
+  }
+  return normalise(out, 0.75);
+}
+
+/** A long sheet of paper unrolling: rustle with a flutter in it. */
+function paper() {
+  const out = buffer(0.7);
+  const n = bandpass(noise(0.7), (t) => 1800 + 1600 * Math.sin((Math.PI * t) / 0.7), 0.8);
+  mix(out, n.map((v, i) => v * (0.6 + 0.4 * Math.sin(TAU * 23 * (i / RATE))) * Math.sin((Math.PI * i) / n.length) ** 2), 0, 1, 0.3);
+  return normalise(out, 0.6);
+}
+
+/** A phone ringing on the other end: two short trills. */
+function ring() {
+  const out = buffer(1.1);
+  for (const at of [0, 0.5]) {
+    mix(out, make(0.34, (t) => {
+      const trill = Math.sin(TAU * 20 * t) > 0 ? 1 : 0.25;
+      return (Math.sin(TAU * 440 * t) + Math.sin(TAU * 480 * t)) * 0.5 * trill * Math.min(1, t / 0.01) * Math.min(1, (0.34 - t) / 0.03);
+    }), at, 0.8, 0.35);
+  }
+  return normalise(out, 0.5);
+}
+
+/** A phone reading the QR. */
+function beep() {
+  const out = buffer(0.25);
+  mix(out, make(0.16, (t) => Math.sin(TAU * 1760 * t) * Math.min(1, t / 0.004) * Math.min(1, (0.16 - t) / 0.02)), 0, 0.8);
+  return normalise(out, 0.45);
+}
+
+await write('scribble', scribble());
+await write('splash', splash());
+await write('paper', paper());
+await write('ring', ring());
+await write('beep', beep());
