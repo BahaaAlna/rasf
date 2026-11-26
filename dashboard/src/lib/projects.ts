@@ -49,6 +49,8 @@ export interface Project {
   galleryView: GalleryView;
   /** One of the projects on the home page (HOME_LIMIT at most). */
   featured: boolean;
+  /** Optional position on the home page (lower first); falls back to list order. */
+  homeOrder?: number;
   ar: ProjectWords;
   en: ProjectWords;
 }
@@ -120,6 +122,7 @@ export async function getProjects(): Promise<StoredProjects> {
       partner: p.partner ?? '',
       partnerLink: p.partnerLink ?? '',
       featured: p.featured === true,
+      ...(typeof p.homeOrder === 'number' ? { homeOrder: p.homeOrder } : {}),
       galleryView: p.galleryView === 'laptop' ? 'laptop' : 'grid',
     })),
     updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toDate() : null,
@@ -136,7 +139,7 @@ function tidy(project: Project): Project {
     body: w.body.trim(),
     scope: w.scope.map((s) => s.trim()).filter(Boolean),
   });
-  return {
+  const out: Project = {
     ...project,
     slug: project.slug.trim(),
     link: project.link.trim(),
@@ -148,6 +151,8 @@ function tidy(project: Project): Project {
     ar: words(project.ar),
     en: words(project.en),
   };
+  if (typeof out.homeOrder !== 'number') delete out.homeOrder;
+  return out;
 }
 
 export async function saveProjects(projects: Project[]): Promise<void> {

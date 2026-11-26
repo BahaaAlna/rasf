@@ -60,6 +60,8 @@ export interface WorkProject {
   image: string;
   /** One of the (at most four) projects on the home page; chosen in the dashboard. */
   featured?: boolean;
+  /** Optional position on the home page (lower first); falls back to list order. */
+  homeOrder?: number;
 }
 
 export interface WorkContent {
