@@ -58,12 +58,16 @@ const titleText = stop ? title.slice(0, -1) : title;
       <p class="pause__message">{note.message}</p>
       {
         site.email && (
-          <p class="pause__reach">
-            {note.reach}{' '}
-            <a href={`mailto:${site.email}`} dir="ltr">
-              {site.email}
-            </a>
-          </p>
+          <>
+            <Fragment set:html="<!--email_off-->" />
+            <p class="pause__reach">
+              {note.reach}{' '}
+              <a href={`mailto:${site.email}`} dir="ltr">
+                {site.email}
+              </a>
+            </p>
+            <Fragment set:html="<!--/email_off-->" />
+          </>
         )
       }
     </div>

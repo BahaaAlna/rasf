@@ -1,6 +1,7 @@
 /*
   The Firebase project the site talks to: where the build reads the
-  dashboard's content, and where the contact form sends messages.
+  dashboard's content. The contact form writes through `/api/contact`
+  using a server-side service account rather than this key.
 
   Neither value is a secret. Both ship to every visitor, as Firebase
   intends for web apps; the security rules (dashboard/firestore.rules)

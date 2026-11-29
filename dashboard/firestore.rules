@@ -25,27 +25,16 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // What visitors send from the contact form. Anyone may send one, in
-    // the right shape and size; only admins read, mark or delete them.
+    // What visitors send from the contact form. Written exclusively by
+    // `/api/contact` (a Cloudflare Pages Function authenticated with a
+    // service account after verifying Turnstile, IP rate limits, and
+    // payload sizes). Public clients cannot write messages directly.
     match /messages/{id} {
-      allow create: if isMessage(request.resource.data);
+      allow create: if false;
       allow read, delete: if isAdmin();
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
         && request.resource.data.read is bool;
-    }
-
-    function isMessage(m) {
-      return m.keys().hasOnly(['name', 'email', 'needs', 'message', 'locale', 'createdAt', 'read'])
-        && m.keys().hasAll(['name', 'email', 'needs', 'message', 'locale', 'createdAt', 'read'])
-        && m.name is string && m.name.size() > 0 && m.name.size() <= 200
-        && m.email is string && m.email.size() <= 320 && m.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
-        && m.needs is list && m.needs.size() <= 12
-        && m.message is string && m.message.size() <= 5000
-        && m.locale in ['ar', 'en']
-        // Stamped by Firestore itself as it's saved, so it can't be faked.
-        && m.createdAt == request.time
-        && m.read == false;
     }
 
     // The dashboard's own settings: the deploy hook the Publish button

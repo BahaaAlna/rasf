@@ -8,3 +8,11 @@ public/sfx/
 # Phone screenshots of client sites (npm run shots)
 public/shots/
 public/work/
+# iPhone emoji, Apple's artwork (node scripts/emoji.mjs)
+public/emoji/
+# Local-only Instagram posts and stories
+instagram/
+src/carousel/decks.ts
+src/abusami/Stories.tsx
+scripts/stories.mjs
+scripts/emoji.mjs

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { SECTIONS } from '../content/sections';
-import { useMessages } from '../lib/messages';
+import { useUnreadCount } from '../lib/messages';
 import Wordmark from './Wordmark';
 import PublishButton from './PublishButton';
 
@@ -18,8 +18,7 @@ import PublishButton from './PublishButton';
 export default function Shell() {
   const { state, signOut } = useAuth();
   const email = state.status === 'admin' ? (state.user.email ?? '') : '';
-  const { messages } = useMessages();
-  const unread = messages?.filter((m) => !m.read).length ?? 0;
+  const { count: unread, capped: unreadCapped } = useUnreadCount();
   const [open, setOpen] = useState(false);
 
   return (
@@ -45,7 +44,12 @@ export default function Shell() {
               <Item to="/" end mark={<Glyph d="M3 3h4v4H3zM9 3h4v4H9zM3 9h4v4H3zM9 9h4v4H9z" />}>
                 Overview
               </Item>
-              <Item to="/messages" mark={<Glyph d="M2.5 4h11v8h-11zM2.5 4.5 8 9l5.5-4.5" />} count={unread}>
+              <Item
+                to="/messages"
+                mark={<Glyph d="M2.5 4h11v8h-11zM2.5 4.5 8 9l5.5-4.5" />}
+                count={unread}
+                capped={unreadCapped}
+              >
                 Messages
               </Item>
             </ul>
@@ -109,12 +113,14 @@ function Item({
   end,
   mark,
   count = 0,
+  capped = false,
   children,
 }: {
   to: string;
   end?: boolean;
   mark: ReactNode;
   count?: number;
+  capped?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -125,8 +131,9 @@ function Item({
         </span>
         <span className="side__name">{children}</span>
         {count > 0 && (
-          <span className="side__count" aria-label={`${count} unread`}>
+          <span className="side__count" aria-label={`${count}${capped ? '+' : ''} unread`}>
             {count}
+            {capped ? '+' : ''}
           </span>
         )}
       </NavLink>

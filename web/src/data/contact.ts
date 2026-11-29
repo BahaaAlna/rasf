@@ -3,8 +3,9 @@
   the page leads. A big invitation, the direct way in (email), and a short
   project form.
 
-  Sending the form saves the message in Firestore, where it arrives in
-  the dashboard's Messages.
+  Sending the form posts to `/api/contact`, which checks Turnstile and
+  rate limits before saving the message to Firestore for the dashboard's
+  Messages.
 
   Draft copy. TODO: sign-off.
 */
@@ -39,6 +40,8 @@ export interface ContactContent {
     sending: string;
     sent: string;
     failed: string;
+    rateLimited: string;
+    verify: string;
   };
   foot: {
     rights: string;
@@ -69,6 +72,8 @@ export const contact: Record<Locale, ContactContent> = {
       sending: 'جارٍ الإرسال…',
       sent: 'وصلتنا رسالتك. سنردّ عليك قريباً.',
       failed: 'تعذّر الإرسال. حاول مجدداً، أو راسلنا على {email}.',
+      rateLimited: 'أرسلت عدة رسائل مؤخراً. انتظر قليلاً وحاول مجدداً، أو راسلنا على {email}.',
+      verify: 'أكمل التحقق أولاً ثم أعد المحاولة.',
     },
     foot: {
       rights: 'جميع الحقوق محفوظة',
@@ -98,6 +103,8 @@ export const contact: Record<Locale, ContactContent> = {
       sending: 'Sending…',
       sent: 'Got it. We’ll write back soon.',
       failed: 'Couldn’t send that. Try again, or write to us at {email}.',
+      rateLimited: 'Too many attempts just now. Wait a moment and try again, or write to us at {email}.',
+      verify: 'Complete the verification check first, then try again.',
     },
     foot: {
       rights: 'All rights reserved',

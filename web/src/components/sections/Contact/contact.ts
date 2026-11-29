@@ -1,11 +1,11 @@
 /*
-  Contact's two small behaviours. Markup and styles live in Contact.astro.
+  Contact's small behaviours. Markup and styles live in Contact.astro.
 
-  The form: sending it saves the message straight into Firestore, where
-  it arrives in the dashboard's Messages. Required fields are checked
-  first. A hidden field catches bots, and the security rules accept only
-  a message of the right shape and size. If it can't be sent, the page
-  says so and points to the email address instead.
+  The form: sending it posts to `/api/contact` (a Cloudflare Pages Function),
+  which checks Turnstile, rate-limits by IP, validates the fields, and saves
+  the message into Firestore for the dashboard's Messages. Required fields
+  are checked first; a hidden field catches simple bots before any request.
+  If it can't be sent, the page says so and points to the email address.
 
   The copy button: puts the studio's email on the clipboard and says so
   for a moment — or, where the clipboard is refused, selects it.
@@ -15,7 +15,62 @@
   column, so its top is measured here and handed over as --wheel-top.
 */
 
-import { API_KEY, FIRESTORE, PROJECT_ID } from '../../../lib/firebaseProject';
+interface TurnstileAPI {
+  render(
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      action?: string;
+      language?: string;
+      theme?: 'light' | 'dark' | 'auto';
+      appearance?: 'always' | 'execute' | 'interaction-only';
+      callback?: (token: string) => void;
+      'expired-callback'?: () => void;
+      'error-callback'?: () => void;
+    },
+  ): string;
+  reset(widgetId: string): void;
+  remove(widgetId: string): void;
+}
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileAPI;
+  }
+}
+
+const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+let turnstileLoader: Promise<TurnstileAPI | null> | null = null;
+
+function loadTurnstile(): Promise<TurnstileAPI | null> {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (turnstileLoader) return turnstileLoader;
+
+  turnstileLoader = new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SCRIPT}"]`);
+    if (existing) {
+      existing.addEventListener('load', () => resolve(window.turnstile ?? null), { once: true });
+      existing.addEventListener('error', () => {
+        turnstileLoader = null;
+        resolve(null);
+      }, { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = TURNSTILE_SCRIPT;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve(window.turnstile ?? null);
+    script.onerror = () => {
+      turnstileLoader = null;
+      resolve(null);
+    };
+    document.head.appendChild(script);
+  });
+
+  return turnstileLoader;
+}
 
 /*
   Set up on every page load, not once: the ClientRouter swaps the whole
@@ -50,20 +105,128 @@ function placeWheel(signal: AbortSignal) {
   signal.addEventListener('abort', () => watch.disconnect());
 }
 
-/** A random document id, the way Firestore makes its own. */
-const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+interface TurnstileController {
+  enabled: boolean;
+  getToken(): Promise<string>;
+  reset(): void;
+}
 
-const str = (value: string) => ({ stringValue: value });
+function setupTurnstile(form: HTMLFormElement, signal: AbortSignal): TurnstileController {
+  const container = form.querySelector<HTMLElement>('[data-turnstile]');
+  const sitekey = container?.dataset.sitekey?.trim() ?? '';
+  if (!container || !sitekey) {
+    return { enabled: false, getToken: async () => '', reset: () => {} };
+  }
+
+  let widgetId: string | null = null;
+  let token = '';
+  let mounted = false;
+  const waiters: Array<(value: string) => void> = [];
+
+  const flushWaiters = (value: string) => {
+    while (waiters.length) waiters.shift()?.(value);
+  };
+
+  const mount = async () => {
+    if (mounted || signal.aborted) return;
+    mounted = true;
+    const api = await loadTurnstile();
+    if (!api || signal.aborted) {
+      mounted = false;
+      flushWaiters('');
+      return;
+    }
+    widgetId = api.render(container, {
+      sitekey,
+      action: 'contact',
+      language: container.dataset.locale === 'en' ? 'en' : 'ar',
+      theme: 'light',
+      appearance: 'interaction-only',
+      callback: (value) => {
+        token = value;
+        flushWaiters(value);
+      },
+      'expired-callback': () => {
+        token = '';
+      },
+      'error-callback': () => {
+        token = '';
+        flushWaiters('');
+      },
+    });
+  };
+
+  // Load lazily once the contact section is close to view, or immediately on focus.
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        void mount();
+      },
+      { rootMargin: '300px 0px' },
+    );
+    io.observe(form);
+    signal.addEventListener('abort', () => io.disconnect());
+  } else {
+    void mount();
+  }
+
+  form.addEventListener('focusin', () => void mount(), { once: true, signal });
+  signal.addEventListener('abort', () => {
+    flushWaiters('');
+    if (widgetId) {
+      try {
+        window.turnstile?.remove(widgetId);
+      } catch {
+        // Widget may already be detached by a router swap.
+      }
+      widgetId = null;
+    }
+  });
+
+  return {
+    enabled: true,
+    async getToken() {
+      if (token) return token;
+      await mount();
+      if (token) return token;
+      return new Promise<string>((resolve) => {
+        let settled = false;
+        const done = (value: string) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve(value);
+        };
+        const timer = window.setTimeout(() => done(''), 4000);
+        waiters.push(done);
+      });
+    },
+    reset() {
+      token = '';
+      if (widgetId) {
+        try {
+          window.turnstile?.reset(widgetId);
+        } catch {
+          // Ignore if Turnstile hasn't finished initializing.
+        }
+      }
+    },
+  };
+}
 
 function sendMessage(signal: AbortSignal) {
   const form = document.querySelector<HTMLFormElement>('[data-brief]');
   const status = form?.querySelector<HTMLElement>('[data-status]');
   if (!form || !status) return;
 
-  const say = (state: 'sending' | 'sent' | 'failed' | null) => {
+  const turnstile = setupTurnstile(form, signal);
+
+  const say = (state: 'sending' | 'sent' | 'failed' | null, message?: string) => {
     if (state) form.dataset.state = state;
     else delete form.dataset.state;
-    status.textContent = state ? (form.dataset[state] ?? '') : '';
+    status.textContent = message ?? (state ? (form.dataset[state] ?? '') : '');
   };
 
   form.addEventListener(
@@ -89,37 +252,48 @@ function sendMessage(signal: AbortSignal) {
       }
 
       say('sending');
-      const fields = {
-        name: str(text('name')),
-        email: str(text('email')),
-        needs: { arrayValue: { values: data.getAll('need').map((need) => str(String(need))) } },
-        message: str(text('message')),
-        locale: str(form.dataset.locale ?? 'ar'),
-        read: { booleanValue: false },
-      };
+
+      const turnstileToken = await turnstile.getToken();
+      if (turnstile.enabled && !turnstileToken) {
+        say('failed', form.dataset.verify || form.dataset.failed);
+        return;
+      }
 
       try {
-        // A commit rather than a plain create, so Firestore stamps the time
-        // itself; the rules check that stamp, and the shape of the rest.
-        const response = await fetch(`${FIRESTORE}:commit?key=${API_KEY}`, {
+        const response = await fetch('/api/contact', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            writes: [
-              {
-                update: { name: `projects/${PROJECT_ID}/databases/(default)/documents/messages/${newId()}`, fields },
-                updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
-                currentDocument: { exists: false },
-              },
-            ],
+            name: text('name'),
+            email: text('email'),
+            needs: data.getAll('need').map(String),
+            message: text('message'),
+            locale: form.dataset.locale === 'en' ? 'en' : 'ar',
+            website: text('website'),
+            turnstileToken,
           }),
           signal: AbortSignal.timeout(15000),
         });
-        if (!response.ok) throw new Error(String(response.status));
+
+        const payload = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+        if (!response.ok || !payload?.ok) {
+          if (response.status === 429) {
+            say('failed', form.dataset.rateLimited || form.dataset.failed);
+          } else if (payload?.error === 'turnstile_failed' || payload?.error === 'missing_turnstile') {
+            say('failed', form.dataset.verify || form.dataset.failed);
+          } else {
+            say('failed');
+          }
+          turnstile.reset();
+          return;
+        }
+
         form.reset();
         delete form.dataset.tried;
+        turnstile.reset();
         say('sent');
       } catch {
+        turnstile.reset();
         say('failed');
       }
     },

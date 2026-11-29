@@ -5,10 +5,11 @@
   button to copy it, and the studio's social links under it — and a short
   project form beside it. A slim strip closes the page.
 
-  The form sends straight to the dashboard's Messages (`contact.ts` saves
-  it in Firestore), and says under the button whether it went. A field
-  hidden from people, and offered to bots, catches spam. The lengths
-  match what the security rules accept. See data/contact.ts.
+  The form posts to `/api/contact` (a Cloudflare Pages Function), which
+  verifies Turnstile, rate-limits by IP, validates the fields, and saves
+  the message into Firestore for the dashboard's Messages. A field hidden
+  from people, and offered to bots, catches simple spam before any request
+  is made. See data/contact.ts.
 
   At the start edge of the screen, on a wide screen, a faint wheel turns:
   the logotype repeated round its rim, bent to the curve, the hub far out
@@ -59,6 +60,7 @@ const headingText = stop ? heading.slice(0, -1) : heading;
 
 const year = new Date().getFullYear().toLocaleString(locale === 'ar' ? 'ar-EG' : 'en', { useGrouping: false });
 const { form } = copy;
+const turnstileSiteKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '').trim();
 ---
 
 <section id="contact" class="contact" aria-labelledby="contact-title">
@@ -79,6 +81,9 @@ const { form } = copy;
     </p>
     <p class="contact__intro" data-reveal style="--reveal-delay: 0.12s">{copy.intro}</p>
 
+    {/* Tell Cloudflare Scrape Shield not to rewrite the address into [email protected],
+        which breaks across Astro ClientRouter swaps and for visitors blocking /cdn-cgi/. */}
+    <Fragment set:html="<!--email_off-->" />
     <div class="contact__body">
       <div class="direct" data-reveal>
         <p class="u-mono">{copy.direct.emailLabel}</p>
@@ -119,6 +124,8 @@ const { form } = copy;
         data-sending={form.sending}
         data-sent={form.sent}
         data-failed={form.failed.replace('{email}', site.email)}
+        data-rate-limited={form.rateLimited.replace('{email}', site.email)}
+        data-verify={form.verify}
         data-reveal
         style="--reveal-delay: 0.08s"
         novalidate
@@ -174,6 +181,12 @@ const { form } = copy;
           <input name="website" type="text" tabindex="-1" autocomplete="off" />
         </label>
 
+        {
+          turnstileSiteKey && (
+            <div class="brief__turnstile" data-turnstile data-sitekey={turnstileSiteKey} data-locale={locale} />
+          )
+        }
+
         <div class="brief__send">
           <button class="send" type="submit" data-weightless>
             <span class="send__label" data-weightless-label>
@@ -188,6 +201,7 @@ const { form } = copy;
         </div>
       </form>
     </div>
+    <Fragment set:html="<!--/email_off-->" />
   </div>
 
   <div class="foot">
@@ -634,6 +648,11 @@ const { form } = copy;
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
+  }
+
+  /* Invisible unless Cloudflare asks for an interactive check. */
+  .brief__turnstile:empty {
+    display: none;
   }
 
   .brief[data-state='sending'] .send {

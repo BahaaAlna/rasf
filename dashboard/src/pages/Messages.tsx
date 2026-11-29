@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { deleteMessage, setRead, useMessages, type Message } from '../lib/messages';
+import { deleteMessage, isSafeEmail, PAGE_SIZE, setRead, useMessages, type Message } from '../lib/messages';
 
 /*
   Everything sent from the website's contact form, newest first, unread
@@ -13,7 +13,8 @@ const when = (date: Date | null) =>
 type Filter = 'all' | 'unread';
 
 export default function Messages() {
-  const { messages, error } = useMessages();
+  const [max, setMax] = useState(PAGE_SIZE);
+  const { messages, hasMore, error } = useMessages(max);
   const [open, setOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [problem, setProblem] = useState('');
@@ -51,7 +52,7 @@ export default function Messages() {
           </h1>
           <p className="screen__lead">
             What visitors send from the contact form, as it arrives.
-            {messages && ` ${messages.length} in all, ${unread} unread.`}
+            {messages && ` ${messages.length}${hasMore ? '+' : ''} loaded, ${unread} unread.`}
           </p>
         </div>
         <div className="tabs tabs--pills" role="tablist" aria-label="Show">
@@ -113,9 +114,11 @@ export default function Messages() {
                     Sent from the {m.locale === 'ar' ? 'Arabic' : 'English'} site · {when(m.createdAt)}
                   </p>
                   <div className="form__actions">
-                    <a className="button" href={`mailto:${m.email}?subject=${encodeURIComponent('Rasf')}`}>
-                      Reply by email
-                    </a>
+                    {isSafeEmail(m.email) && (
+                      <a className="button" href={`mailto:${m.email}?subject=${encodeURIComponent('Rasf')}`}>
+                        Reply by email
+                      </a>
+                    )}
                     <button type="button" className="button button--quiet" onClick={() => act(setRead(m.id, false))}>
                       Mark unread
                     </button>
@@ -129,6 +132,14 @@ export default function Messages() {
           );
         })}
       </ul>
+
+      {hasMore && (
+        <div className="form__actions">
+          <button type="button" className="button button--quiet" onClick={() => setMax((n) => n + PAGE_SIZE)}>
+            Load older messages
+          </button>
+        </div>
+      )}
     </>
   );
 }
