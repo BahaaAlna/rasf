@@ -1,0 +1,57 @@
+name: Weekly SEO Steps
+
+on:
+  schedule:
+    # Every Sunday at 09:00 UTC = 12:00 PM Asia/Damascus (UTC+3)
+    - cron: '0 9 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  weekly-seo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run live SEO audit
+        run: node .github/scripts/weekly-seo.mjs > weekly-seo-report.md
+
+      - name: Open weekly SEO issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const body = fs.readFileSync('weekly-seo-report.md', 'utf8');
+            const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' }).format(new Date());
+            const { owner, repo } = context.repo;
+
+            // Ensure the `seo` label exists (ignore if already present).
+            try {
+              await github.rest.issues.createLabel({
+                owner,
+                repo,
+                name: 'seo',
+                color: '0e8a16',
+                description: 'Weekly SEO checks and action items',
+              });
+            } catch (err) {
+              if (err.status !== 422) throw err;
+            }
+
+            await github.rest.issues.create({
+              owner,
+              repo,
+              title: `خطوات SEO الأسبوعية — ${today}`,
+              body,
+              labels: ['seo'],
+              assignees: [owner],
+            });
