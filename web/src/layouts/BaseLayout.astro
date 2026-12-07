@@ -7,7 +7,7 @@ import { getLocale, dirFor, locales, type Locale } from '../lib/i18n';
 import Maintenance from '../components/layout/Maintenance.astro';
 import Loader from '../components/layout/Loader.astro';
 import { getMaintenance, getSite } from '../lib/content';
-import { absolute, graph, jsonLd, pageUrl, type Crumb, type PageKind } from '../lib/seo';
+import { absolute, graph, jsonLd, pageUrl, seoDescription, seoTitle, type Crumb, type PageKind } from '../lib/seo';
 import { feedPath } from '../lib/feed';
 import '../styles/fonts.css';
 import '../styles/global.css';
@@ -56,7 +56,8 @@ const {
 } = Astro.props;
 const alternates = translated ? locales : [locale];
 
-const pageTitle = title ? `${title} — ${content.name}` : `${content.name} — ${content.tagline}`;
+const pageTitle = seoTitle(title, content.name, content.tagline);
+const metaDescription = seoDescription(description);
 const canonical = pageUrl(path, locale);
 const ogImage = absolute(image);
 const structured = graph({ locale, path, title: title ?? pageTitle, description, trail, kind });
@@ -82,7 +83,7 @@ const structured = graph({ locale, path, title: title ?? pageTitle, description,
       )
     }
     <title>{pageTitle}</title>
-    <meta name="description" content={description} />
+    <meta name="description" content={metaDescription} />
     {
       indexed ? (
         <>
@@ -100,7 +101,7 @@ const structured = graph({ locale, path, title: title ?? pageTitle, description,
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={content.name} />
     <meta property="og:title" content={pageTitle} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={metaDescription} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={locale === 'ar' ? 'ar_SY' : 'en_US'} />
     {alternates.length > 1 && <meta property="og:locale:alternate" content={locale === 'ar' ? 'en_US' : 'ar_SY'} />}

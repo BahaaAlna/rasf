@@ -98,8 +98,8 @@ export const work: Record<Locale, WorkContent> = {
       'نحن استوديو يبني البرمجيات من أول فكرة حتى آخر سطر: مواقع، تطبيقات ويب، ومتاجر إلكترونية — ونصمم الهويات التي تحملها. نرصفها حجراً حجراً، كل قطعة في مكانها. هذه بعض الطرق التي رصفناها.',
     listLabel: 'أعمال مختارة',
     allLabel: 'كل الأعمال',
-    softwareIntro: 'مواقع وتطبيقات ويب ومتاجر بنيناها من أول فكرة حتى الإطلاق.',
-    designsIntro: 'هويات بصرية وتصاميم صنعناها لتحمل ما نبنيه.',
+    softwareIntro: 'مواقع وتطبيقات ويب ومتاجر إلكترونية بنيناها من أول فكرة حتى الإطلاق، سريعة وواضحة على كل شاشة.',
+    designsIntro: 'هويات بصرية وشعارات وأنظمة ألوان وخطوط صمّمناها لتحمل ما نبنيه وتجمع العلامة في شكل متّسق.',
     empty: 'لا أعمال هنا بعد. قريباً.',
     project: { scope: 'ما قمنا به', kind: 'النوع', year: 'السنة', visit: 'زُر الموقع', partner: 'نُفّذ من خلال', next: 'المشروع التالي', slidePrev: 'الصورة السابقة', slideNext: 'الصورة التالية' },
     projects: [
@@ -115,7 +115,7 @@ export const work: Record<Locale, WorkContent> = {
     listLabel: 'Selected work',
     allLabel: 'All work',
     softwareIntro: 'Websites, web apps and online stores we built, from the first idea to launch.',
-    designsIntro: 'Brand identities and design we made to carry what we build.',
+    designsIntro: 'Brand identities, marks, colour and type systems we designed to carry what we build and hold it together.',
     empty: 'Nothing here yet. Soon.',
     project: { scope: 'What we did', kind: 'Kind', year: 'Year', visit: 'Visit the site', partner: 'Delivered through', next: 'Next project', slidePrev: 'Previous picture', slideNext: 'Next picture' },
     projects: [

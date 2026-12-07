@@ -161,6 +161,8 @@ export function graph({ locale, path, title, description, trail, kind = { type: 
   return { '@context': 'https://schema.org', '@graph': nodes };
 }
 
+export { seoTitle, seoDescription } from './seoMeta';
+
 /**
  * The graph as text for a <script> tag. JSON.stringify drops the
  * undefined fields; `<` is escaped so no value can close the tag early.
